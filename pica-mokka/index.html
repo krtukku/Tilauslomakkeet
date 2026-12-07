@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f4269">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Pica-Mokka">
 
 <title>Pica-Mokka Tilaus</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -313,5 +318,38 @@ render(); update();
 })();
 </script>
 
+
+<style>
+.kr-ih{position:relative;margin:10px 12px 0;padding:12px 40px 12px 14px;border-radius:12px;background:#e8eef5;color:#14243a;font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;border:1px solid #d6dde6}
+.kr-ih b{display:block;margin-bottom:2px}
+.kr-ih button.kr-ih-add{margin-top:8px;padding:8px 14px;border:0;border-radius:8px;background:#1f4269;color:#fff;font:600 15px system-ui,sans-serif}
+.kr-ih button.kr-ih-x{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:none;font-size:22px;color:#56657a}
+</style>
+<script>
+(function(){
+  var EN=false;
+  var KEY='kr-install-hint';
+  try{ if(localStorage.getItem(KEY)) return; }catch(e){}
+  var standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(standalone) return;
+  var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document), android=/Android/.test(ua);
+  if(!ios&&!android) return;
+  var T=EN?{h:'Save this order form to your phone',i:'Tap the Share icon and choose "Add to Home Screen".',a:'Tap the browser menu (⋮) and choose "Add to Home screen".',b:'Add to Home screen'}
+          :{h:'Tallenna lomake puhelimeesi',i:'Napauta Jaa-kuvaketta ja valitse "Lisää Koti-valikkoon".',a:'Avaa selaimen valikko (⋮) ja valitse "Lisää aloitusnäytölle".',b:'Lisää aloitusnäytölle'};
+  var box=document.createElement('div'); box.className='kr-ih';
+  box.innerHTML='<b>'+T.h+'</b><span class="kr-ih-t">'+(ios?T.i:T.a)+'</span><button class="kr-ih-x" aria-label="Sulje">×</button>';
+  function close(){ box.remove(); try{localStorage.setItem(KEY,'1');}catch(e){} }
+  box.querySelector('.kr-ih-x').onclick=close;
+  var deferred=null;
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault(); deferred=e;
+    var btn=document.createElement('button'); btn.className='kr-ih-add'; btn.textContent=T.b;
+    btn.onclick=function(){ deferred.prompt(); deferred.userChoice.then(close); };
+    box.querySelector('.kr-ih-t').replaceWith(btn);
+  });
+  function put(){ document.body.insertBefore(box, document.body.firstChild); }
+  if(document.body) put(); else document.addEventListener('DOMContentLoaded',put);
+})();
+</script>
 
 </html>
