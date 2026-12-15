@@ -81,12 +81,6 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 <style>
-.fac{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.fac button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:600;font-size:17px;cursor:pointer}
-.fac button[aria-pressed=true]{background:var(--navy);color:var(--navy-fg);border-color:var(--navy)}
-#need{display:none}
-body.nofac #list,body.nofac #after{display:none}
-body.nofac #need{display:block}
 .sentq{position:fixed;left:12px;right:12px;bottom:92px;z-index:60;max-width:560px;margin:0 auto;background:#fff;color:#14213d;border:2px solid #14213d;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:14px 14px 12px;font:inherit}
 .sentq[hidden]{display:none}
 .sentq p{margin:0 0 10px;font-weight:700;font-size:17px;line-height:1.3}
@@ -103,24 +97,16 @@ body.nofac #need{display:block}
   <header>
     <img class="logo" alt="Kotkan KR-Tukku Oy" id="logo">
     <h1>Tilaus · Karhu Crossfit</h1>
-    <p class="lead">Valitse ensin toimipiste. Lisää tarvitsemasi määrät plus-napilla tai kirjoita luku ruutuun. Lähetä tilaus lopuksi WhatsAppilla Janille.</p>
+    <p class="lead">Lista on jaettu toimipisteittäin. Lisää määrät kunkin paikan kohdalle – kaikki lähtevät samassa WhatsApp-viestissä Janille.</p>
   </header>
 
-  <section class="card" aria-label="Toimipiste ja tilaajan tiedot">
-    <div style="font-weight:600;font-size:14px">Toimipiste</div>
-    <div class="fac" role="group" aria-label="Valitse toimipiste">
-      <button type="button" data-f="keltakallio" aria-pressed="false">Keltakallio</button>
-      <button type="button" data-f="kotkansaari" aria-pressed="false">Kotkansaari</button>
-    </div>
+  <section class="card" aria-label="Tilaajan tiedot">
     <label class="f" for="who">Tilaaja<input id="who" type="text" autocomplete="name" placeholder="Nimi"></label>
     <label class="f" for="when">Toivottu toimituspäivä<input id="when" type="text" placeholder="esim. ti 10.11."></label>
   </section>
 
-  <p class="note" id="need" style="text-align:center;padding:8px 0">Valitse ensin toimipiste, niin lista näyttää sen tuotteet.</p>
+  <div id="list" class="wrap" style="gap:14px;width:100%"></div>
 
-  <div id="list" class="wrap" style="gap:14px"></div>
-
-  <div id="after" class="wrap" style="gap:18px">
 
   <section class="card" aria-label="Muut tuotteet ja lisätiedot">
     <label class="f" for="other">Muut tuotteet<textarea id="other" placeholder="Tuote ja määrä"></textarea></label>
@@ -138,7 +124,6 @@ body.nofac #need{display:block}
     <p class="note" id="copied" aria-live="polite"></p>
   </section>
 
-  </div>
 
   <p class="contact">Kotkan KR-Tukku Oy · info@krtukku.fi · www.krtukku.fi</p>
 </div>
@@ -155,19 +140,20 @@ const IMG = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAggAAACMCAYA
 const PHONE = '358500801854';
 const CUSTNO = '2302';
 const CUSTOMER = "Karhu Crossfit";
-const FAC = { keltakallio:'Keltakallio', kotkansaari:'Kotkansaari' };
-const GROUPS = [
- { name:'Paperit ja saippuat', items:[
+const SECS = [ {s:'keltakallio', name:'Keltakallio'}, {s:'kotkansaari', name:'Kotkansaari'} ];
+const ITEMS = [
   {id:'H002E', name:'Käsipyyhe V2 Premium Eco', meta:'3200 ark/ltk', unit:'ltk'},
   {id:'295', name:'WC-paperi Jumbo Soft 330 m', meta:'6 rll/säkki', unit:'sk'},
-  {id:'083', name:'Autocut vaahtosaippua 800 ml', meta:'6 kpl/ltk', unit:'ltk'} ]}
-];
-const KEY = 'karhu-crossfit-tilaus-v1';
-let fac = null, qty = {};
-const QK = () => KEY + '-q-' + fac;
-const load = () => { qty = {}; if (!fac) return; try { qty = JSON.parse(localStorage.getItem(QK()) || '{}') || {}; } catch (e) { qty = {}; } };
-const save = () => { if (!fac) return; try { localStorage.setItem(QK(), JSON.stringify(qty)); } catch (e) {} };
-const vis = (o) => !o.only || (Array.isArray(o.only) ? o.only.includes(fac) : o.only === fac);
+  {id:'083', name:'Autocut vaahtosaippua 800 ml', meta:'6 kpl/ltk', unit:'ltk'} ];
+const GROUPS = SECS.map(x => ({ s:x.s, name:x.name, items:ITEMS }));
+const KEY = 'karhu-crossfit-tilaus-v2';
+let qty = {};
+try { qty = JSON.parse(localStorage.getItem(KEY) || 'null') || null; } catch (e) { qty = null; }
+if (!qty) { qty = {}; // siirrä vanhan lomakkeen (v1) toimipistekohtaiset määrät
+  SECS.forEach(x => { try { const o = JSON.parse(localStorage.getItem('karhu-crossfit-tilaus-v1-q-' + x.s) || '{}') || {}; for (const k in o) qty[x.s + '|' + k] = o[k]; } catch (e) {} });
+  ['who','when','other','extra'].forEach(id => { try { const v = localStorage.getItem('karhu-crossfit-tilaus-v1-' + id); if (v && !localStorage.getItem(KEY + '-' + id)) localStorage.setItem(KEY + '-' + id, v); } catch (e) {} });
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(qty)); } catch (e) {} };
 const $ = (s) => document.querySelector(s);
 const el = (t, a = {}, kids = []) => { const n = document.createElement(t); for (const k in a) { if (k === 'class') n.className = a[k]; else if (k === 'text') n.textContent = a[k]; else n.setAttribute(k, a[k]); } kids.forEach(c => n.append(c)); return n; };
 if (IMG.logo) $('#logo').src = IMG.logo;
@@ -190,53 +176,46 @@ function stepper(key, label, step){
 }
 function render(){
   const list = $('#list'); list.innerHTML = '';
-  if (!fac) return;
   GROUPS.forEach(g => {
-    const items = g.items.filter(vis);
-    if (!items.length) return;
     list.append(el('h2',{text:g.name}));
     const box = el('div',{class:'group'});
-    items.forEach(it => {
+    g.items.forEach(it => {
       const info = el('div',{class:'name'},[document.createTextNode(it.name)]);
-      const metaParts = [];
-      if (!it.variants) metaParts.push('Tuote nro ' + it.id);
+      const metaParts = ['Tuote nro ' + it.id];
       if (it.meta) metaParts.push(it.meta);
       metaParts.push(it.unit);
       info.append(el('div',{class:'meta',text:metaParts.join(' · ')}));
-      if (!it.variants){
-        box.append(el('div',{class:'row','data-k':it.id},[thumb(it), info, stepper(it.id, it.name, it.step)]));
-      } else {
-        const sz = el('div',{class:'sizes'});
-        it.variants.filter(vis).forEach(v => {
-          const lab = el('span',{text:v.label});
-          const sub = el('span',{class:'vnote',text: v.code + (v.note ? ' · ' + v.note : '')});
-          sz.append(el('div',{class:'size'},[el('div',{class:'lbl'},[lab, sub]), stepper(v.code, it.name + ', ' + v.label, it.step)]));
-        });
-        box.append(el('div',{class:'row glove','data-k':it.variants.filter(vis).map(v=>v.code).join(' ')},[thumb(it), info, sz]));
-      }
+      const k = g.s + '|' + it.id;
+      box.append(el('div',{class:'row','data-k':k},[thumb(it), info, stepper(k, it.name + ' (' + g.name + ')', it.step)]));
     });
     list.append(box);
   });
 }
 function text(){
-  const lines = ['Tilaus – ' + CUSTNO + ' ' + CUSTOMER, 'Toimipiste: ' + (FAC[fac] || '')];
+  const lines = ['Tilaus – ' + CUSTNO + ' ' + CUSTOMER];
   const who = $('#who').value.trim(), when = $('#when').value.trim();
   if (who) lines.push('Tilaaja: ' + who);
   if (when) lines.push('Toivottu toimitus: ' + when);
   lines.push('');
   let n = 0;
   const pad = (s, w) => (s + ' '.repeat(w)).slice(0, Math.max(w, s.length));
-  const rows = [];
-  GROUPS.forEach(g => g.items.filter(vis).forEach(it => {
-    if (!it.variants){ if (qty[it.id]) { rows.push([it.id, String(qty[it.id]).replace('.',',') + ' ' + it.unit, it.name]); n++; } }
-    else it.variants.filter(vis).forEach(v => { const q = qty[v.code]; if (q) { rows.push([v.code, q + ' ' + it.unit, it.name.replace(' ja kansi','') + ', ' + (v.label === v.label.toUpperCase() ? v.label : v.label.charAt(0).toLowerCase() + v.label.slice(1))]); n++; } });
-  }));
-  if (rows.length){
-    const w0 = Math.max(5, ...rows.map(r => r[0].length)), w2 = Math.max(5, ...rows.map(r => r[2].length));
+  const secs = [];
+  GROUPS.forEach(g => {
+    const rows = [];
+    g.items.forEach(it => { const q = qty[g.s + '|' + it.id]; if (q) { rows.push([it.id, String(q).replace('.',',') + ' ' + it.unit, it.name]); n++; } });
+    if (rows.length) secs.push([g.name, rows]);
+  });
+  if (secs.length){
+    const all = secs.flatMap(x => x[1]);
+    const w0 = Math.max(5, ...all.map(r => r[0].length)), w2 = Math.max(5, ...all.map(r => r[2].length));
     lines.push('```');
     lines.push(pad('Koodi', w0) + '  ' + pad('Tuote', w2) + '  Määrä');
     lines.push('-'.repeat(w0) + '  ' + '-'.repeat(w2) + '  ' + '-'.repeat(5));
-    rows.forEach(r => lines.push(pad(r[0], w0) + '  ' + pad(r[2], w2) + '  ' + r[1]));
+    secs.forEach((x, i) => {
+      if (i) lines.push('');
+      lines.push('▸ ' + x[0].toUpperCase());
+      x[1].forEach(r => lines.push(pad(r[0], w0) + '  ' + pad(r[2], w2) + '  ' + r[1]));
+    });
     lines.push('```');
   }
   const other = $('#other').value.trim(), extra = $('#extra').value.trim();
@@ -245,12 +224,10 @@ function text(){
   return { body: lines.join('\n'), n };
 }
 function update(){
-  document.body.classList.toggle('nofac', !fac);
   document.querySelectorAll('.row').forEach(r => {
     const ks = r.dataset.k.split(' '); const on = ks.some(k => qty[k]);
     r.classList.toggle('on', on);
   });
-  if (!fac){ const send = $('#send'); send.href = '#'; send.setAttribute('aria-disabled','true'); $('#count').innerHTML = ''; $('#count').append(document.createTextNode('Valitse toimipiste'), el('small',{text:'Leipomo tai Kahvila'})); return; }
   const t = text();
   $('#preview').textContent = t.n ? t.body : 'Et ole vielä valinnut tuotteita.';
   const send = $('#send');
@@ -277,14 +254,7 @@ $('#clear').onclick = () => {
   ['other','extra'].forEach(id => { $('#'+id).value=''; try { localStorage.removeItem(KEY+'-'+id); } catch (e) {} });
   update(); $('#copied').textContent = 'Tilaus tyhjennetty.';
 };
-function pick(f){
-  fac = f; try { localStorage.setItem(KEY + '-fac', f); } catch (e) {}
-  document.querySelectorAll('.fac button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === f)));
-  load(); render(); update();
-}
-document.querySelectorAll('.fac button').forEach(b => b.onclick = () => pick(b.dataset.f));
-let last = null; try { last = localStorage.getItem(KEY + '-fac'); } catch (e) {}
-if (FAC[last]) pick(last); else { render(); update(); }
+render(); update();
 
 // Lähetyksen jälkeen tyhjennys v2 (vahvistus)
 (() => {
